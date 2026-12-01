@@ -1,0 +1,29 @@
+name: Validate and package
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - name: Check PHP syntax
+        run: find appinfo lib templates -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Check JavaScript syntax
+        run: node --check js/app.js
+      - name: Build Nextcloud install ZIP
+        run: python3 scripts/build_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agtkalender-install
+          path: dist/*.zip
+          if-no-files-found: error
