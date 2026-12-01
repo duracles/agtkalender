@@ -1,0 +1,98 @@
+name: Publish to Nextcloud App Store
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, gd, intl, mbstring, pdo_sqlite, zip
+          coverage: none
+
+      - name: Check tag and app version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from xml.etree import ElementTree
+          info = ElementTree.parse('appinfo/info.xml').getroot()
+          version = info.findtext('version')
+          if info.findtext('id') != 'agtkalender' or os.environ['RELEASE_TAG'] != 'v' + version:
+              raise SystemExit('Release tag must be v' + str(version) + ' and app ID agtkalender')
+          PY
+
+      - name: Validate source and build app archive
+        run: |
+          find appinfo lib templates -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          node --check js/app.js
+          python3 scripts/build_release.py
+          unzip -q dist/agtkalender-nextcloud35-*.zip -d "$RUNNER_TEMP/appstore"
+
+      - name: Download Nextcloud 35 for code signing
+        run: |
+          curl --fail --location --silent --show-error \
+            https://download.nextcloud.com/server/releases/latest-35.tar.bz2 \
+            --output "$RUNNER_TEMP/nextcloud.tar.bz2"
+          curl --fail --location --silent --show-error \
+            https://download.nextcloud.com/server/releases/latest-35.tar.bz2.sha256 \
+            --output "$RUNNER_TEMP/nextcloud.tar.bz2.sha256"
+          expected="$(cut -d ' ' -f 1 "$RUNNER_TEMP/nextcloud.tar.bz2.sha256")"
+          actual="$(sha256sum "$RUNNER_TEMP/nextcloud.tar.bz2" | cut -d ' ' -f 1)"
+          test "$actual" = "$expected"
+          tar -xjf "$RUNNER_TEMP/nextcloud.tar.bz2" -C "$RUNNER_TEMP"
+
+      - name: Sign and package app
+        env:
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          APP_PUBLIC_CRT: ${{ secrets.APP_PUBLIC_CRT }}
+        run: |
+          test -n "$APP_PRIVATE_KEY" && test -n "$APP_PUBLIC_CRT"
+          printf '%s\n' "$APP_PRIVATE_KEY" > "$RUNNER_TEMP/agtkalender.key"
+          printf '%s\n' "$APP_PUBLIC_CRT" > "$RUNNER_TEMP/agtkalender.crt"
+          chmod 600 "$RUNNER_TEMP/agtkalender.key"
+          php "$RUNNER_TEMP/nextcloud/occ" integrity:sign-app \
+            --privateKey="$RUNNER_TEMP/agtkalender.key" \
+            --certificate="$RUNNER_TEMP/agtkalender.crt" \
+            --path="$RUNNER_TEMP/appstore/agtkalender"
+          test -s "$RUNNER_TEMP/appstore/agtkalender/appinfo/signature.json"
+          tar -czf "$RUNNER_TEMP/agtkalender-${GITHUB_REF_NAME}.tar.gz" \
+            -C "$RUNNER_TEMP/appstore" agtkalender
+          tar -tzf "$RUNNER_TEMP/agtkalender-${GITHUB_REF_NAME}.tar.gz" \
+            | grep -Fx 'agtkalender/appinfo/signature.json'
+
+      - name: Attach signed archive to GitHub release
+        id: asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="agtkalender-${GITHUB_REF_NAME}.tar.gz"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/$asset" --clobber
+          echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release in Nextcloud App Store
+        uses: R0Wi/nextcloud-appstore-push-action@a011fe619bcf6e77ddebc96f9908e1af4071b9c1
+        with:
+          app_name: agtkalender
+          appstore_token: ${{ secrets.APPSTORE_TOKEN }}
+          download_url: ${{ steps.asset.outputs.url }}
+          app_private_key: ${{ secrets.APP_PRIVATE_KEY }}
+          nightly: false
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/agtkalender.key" "$RUNNER_TEMP/agtkalender.crt"

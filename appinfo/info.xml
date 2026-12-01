@@ -7,6 +7,8 @@
   <version>1.0.14</version>
   <licence>AGPL-3.0-or-later</licence>
   <author>DRK Kreisverband Peine</author>
+  <bugs>https://github.com/duracles/agtkalender/issues</bugs>
+  <repository>https://github.com/duracles/agtkalender</repository>
   <namespace>AgtKalender</namespace>
   <category>organization</category>
   <navigations>
