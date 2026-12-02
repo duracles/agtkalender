@@ -3,6 +3,12 @@ name: Publish to Nextcloud App Store
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag (for example v1.0.14)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -10,11 +16,14 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - name: Check out release tag
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
@@ -24,8 +33,6 @@ jobs:
           coverage: none
 
       - name: Check tag and app version
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           python3 - <<'PY'
           import os
@@ -70,9 +77,9 @@ jobs:
             --certificate="$RUNNER_TEMP/agtkalender.crt" \
             --path="$RUNNER_TEMP/appstore/agtkalender"
           test -s "$RUNNER_TEMP/appstore/agtkalender/appinfo/signature.json"
-          tar -czf "$RUNNER_TEMP/agtkalender-${GITHUB_REF_NAME}.tar.gz" \
+          tar -czf "$RUNNER_TEMP/agtkalender-${RELEASE_TAG}.tar.gz" \
             -C "$RUNNER_TEMP/appstore" agtkalender
-          tar -tzf "$RUNNER_TEMP/agtkalender-${GITHUB_REF_NAME}.tar.gz" \
+          tar -tzf "$RUNNER_TEMP/agtkalender-${RELEASE_TAG}.tar.gz" \
             | grep -Fx 'agtkalender/appinfo/signature.json'
 
       - name: Attach signed archive to GitHub release
@@ -80,9 +87,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          asset="agtkalender-${GITHUB_REF_NAME}.tar.gz"
-          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/$asset" --clobber
-          echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$asset" >> "$GITHUB_OUTPUT"
+          asset="agtkalender-${RELEASE_TAG}.tar.gz"
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$asset" --clobber
+          echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/$asset" >> "$GITHUB_OUTPUT"
 
       - name: Publish release in Nextcloud App Store
         uses: R0Wi/nextcloud-appstore-push-action@a011fe619bcf6e77ddebc96f9908e1af4071b9c1

@@ -54,6 +54,14 @@ python3 scripts/build_release.py
 
 Das ZIP unter `dist/` enthält genau einen Ordner `agtkalender/`. Den Ordner in ein eingerichtetes Nextcloud-App-Verzeichnis legen. `dist/` gehört nicht ins Repository.
 
+## Veröffentlichung im Nextcloud App Store
+
+Nach Ausstellung des Nextcloud-App-Zertifikats und Registrierung der App-ID `agtkalender` im App Store müssen unter **Settings → Secrets and variables → Actions** die Repository-Secrets `APP_PRIVATE_KEY` (vollständige `.key`), `APP_PUBLIC_CRT` (vollständige `.crt`) und `APPSTORE_TOKEN` (API-Token aus dem Nextcloud App Store) hinterlegt sein. Den privaten Schlüssel niemals committen.
+
+Ein veröffentlichtes GitHub-Release mit Tag `v1.0.14` startet normalerweise den Workflow **Publish to Nextcloud App Store**. Wenn ein bereits veröffentlichtes Release noch keinen Workflow-Lauf hat: Unter **Actions → Publish to Nextcloud App Store → Run workflow** den Branch `main` und als Eingabe `tag` den bestehenden Release-Tag `v1.0.14` wählen. Der Workflow checkt den Tag aus, prüft die Version aus `appinfo/info.xml`, signiert die App, hängt ein `.tar.gz` an das bestehende Release und reicht dieses im Store ein. Kein zweites Release mit demselben Tag erstellen.
+
+Bei zukünftigen Releases die Version in `appinfo/info.xml` erhöhen und ein dazu passendes GitHub-Release mit Tag `v<version>` veröffentlichen. Der private Schlüssel und das Zertifikat müssen zusammenpassen.
+
 Die App wurde für **Nextcloud 35** vorbereitet. Vor dem produktiven Einsatz Gruppenrechte, Mailversand, parallele Buchungen und Stornierungen auf der eigenen Instanz prüfen.
 
 ## Lizenz
