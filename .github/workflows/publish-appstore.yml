@@ -58,7 +58,8 @@ jobs:
           curl --fail --location --silent --show-error \
             https://download.nextcloud.com/server/releases/latest-35.tar.bz2.sha256 \
             --output "$RUNNER_TEMP/nextcloud.tar.bz2.sha256"
-          expected="$(cut -d ' ' -f 1 "$RUNNER_TEMP/nextcloud.tar.bz2.sha256")"
+          expected="$(awk '$2 == "latest-35.tar.bz2" {print $1; exit}' "$RUNNER_TEMP/nextcloud.tar.bz2.sha256")"
+          test -n "$expected"
           actual="$(sha256sum "$RUNNER_TEMP/nextcloud.tar.bz2" | cut -d ' ' -f 1)"
           test "$actual" = "$expected"
           tar -xjf "$RUNNER_TEMP/nextcloud.tar.bz2" -C "$RUNNER_TEMP"
