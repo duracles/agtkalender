@@ -2,6 +2,11 @@
 
 Alle Versionsnummern beziehen sich auf `appinfo/info.xml`.
 
+## 1.0.15 – 2026-12-06
+
+- Anzahl der angezeigten Kalenderwochen in der Verwaltung einstellbar (1 bis 104, Standard 26).
+- Wochenanzeige beginnt fortlaufend mit der aktuellen ISO-KW und wird auch bei geöffnetem Kalender nach einem Wochenwechsel aktualisiert.
+
 ## 1.0.14 – 2026-11-24
 
 - Lesende Kalenderansicht für angemeldete Nutzer ohne Feuerwehrzuordnung.

@@ -23,6 +23,15 @@
         render();
     }
 
+    function refreshAtWeekChange() {
+        if (!state || busy || !state.weeks.length) { return; }
+        const nextMonday = new Date(weekMonday(state.weeks[0].key).getTime() + 7 * 86400000);
+        // Compare dates in Berlin: the server uses the same timezone for ISO weeks.
+        if (localInput(new Date()).slice(0, 10) >= nextMonday.toISOString().slice(0, 10)) {
+            load().catch(err => setNotice(err.message, true));
+        }
+    }
+
     function setNotice(message, error = false) { notice = {message, error}; render(); }
     function date(ts) { return new Intl.DateTimeFormat('de-DE', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin'}).format(new Date(ts * 1000)); }
     function localInput(dateObj) {
@@ -124,9 +133,10 @@
         const s = state.settings;
         return `<div class="agt-grid"><form id="agt-settings" class="agt-card"><h2>Grundeinstellungen</h2>
           <label class="agt-field">Geräte pro KW (Standard)<input type="number" name="defaultCapacity" min="1" max="10000" value="${s.defaultCapacity}" required></label>
+          <label class="agt-field">Angezeigte Kalenderwochen<input type="number" name="visibleWeeks" min="1" max="104" value="${s.visibleWeeks}" required></label>
           <label class="agt-field">E-Mail für Buchungsbestätigungen<input type="email" name="notificationEmail" value="${esc(s.notificationEmail)}" required></label>
           <label class="agt-field">Nextcloud-Gruppe für App-Admins<input name="adminGroup" value="${esc(s.adminGroup)}" required></label>
-          <p class="agt-muted">Der Standard gilt für neue Wochen. Bereits angelegte Wochen bearbeitest du einzeln.</p><button class="agt-btn agt-btn-primary">Speichern</button></form>
+          <p class="agt-muted">Die Anzeige beginnt immer mit der aktuellen KW und erweitert sich nach jeder abgelaufenen Woche automatisch. Die Standardkapazität gilt für neue Wochen; bereits angelegte Wochen bearbeitest du einzeln.</p><button class="agt-btn agt-btn-primary">Speichern</button></form>
           <form id="agt-department" class="agt-card"><h2>Feuerwehr zuordnen</h2>
           <label class="agt-field">Name der Feuerwehr<input name="name" maxlength="150" required></label>
           <label class="agt-field">Bestehende Nextcloud-Gruppen-ID<input name="groupId" maxlength="64" required></label>
@@ -136,7 +146,7 @@
           <label class="agt-field">ISO-KW (z. B. 2026-W23)<input name="key" pattern="[0-9]{4}-W[0-9]{2}" value="${state.weeks[0].key}" required></label>
           <label class="agt-field">Kapazität dieser KW<input type="number" name="capacity" min="0" max="10000" value="${s.defaultCapacity}" required></label>
           <label class="agt-field agt-check"><input type="checkbox" name="blocked"> KW für neue Buchungen sperren</label>
-          <button class="agt-btn agt-btn-primary">KW speichern</button><p class="agt-muted">Für die nächsten 26 Wochen geht das direkt im Kalender. Hier kannst du auch eine spätere KW einstellen. Die Kapazität kann nicht unter die aktuelle Belegung sinken.</p></form></div>`;
+          <button class="agt-btn agt-btn-primary">KW speichern</button><p class="agt-muted">Für die nächsten ${s.visibleWeeks} Wochen geht das direkt im Kalender. Hier kannst du auch eine spätere KW einstellen. Die Kapazität kann nicht unter die aktuelle Belegung sinken.</p></form></div>`;
     }
 
     function utilizationChart(weeks) {
@@ -245,5 +255,7 @@
         } catch (err) { setNotice(err.message, true); } finally { busy = false; button.disabled = false; }
     });
 
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshAtWeekChange(); } });
+    window.setInterval(refreshAtWeekChange, 60000);
     load().catch(err => { root.innerHTML = `<div class="agt-message error">${esc(err.message)}</div>`; });
 })();

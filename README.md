@@ -5,6 +5,7 @@ Native App für **Nextcloud 35** zur Buchung von Atemschutzgeräten pro Kalender
 ## Funktionen
 
 - Wochenkapazitäten und gesperrte Kalenderwochen administrativ verwalten.
+- Anzahl der angezeigten Kalenderwochen einstellen; der Kalender ergänzt nach jeder abgelaufenen Woche automatisch die nächste.
 - Buchungen für zugeordnete Feuerwehren über Nextcloud-Gruppen steuern.
 - Gerätezahl in jeder von Abholung und Rückgabe berührten KW reservieren.
 - Buchungen ändern oder mit Pflichtgrund stornieren; E-Mail an die buchende Person und die konfigurierte Adresse.
@@ -17,7 +18,7 @@ Native App für **Nextcloud 35** zur Buchung von Atemschutzgeräten pro Kalender
 2. Als Webserver-Benutzer im Nextcloud-Verzeichnis `php occ app:enable agtkalender` ausführen. Die Datenbanktabellen entstehen durch die App-Migration.
 3. In Nextcloud eine Gruppe `agt-admins` anlegen und die zuständigen Personen hinzufügen. Nur Mitglieder dieser Gruppe können die App-Verwaltung und Statistik aufrufen. Ein Nextcloud-Administrator muss dieser Gruppe ebenfalls beitreten, wenn er die App verwalten soll.
 4. Für jede Feuerwehr eine Nextcloud-Gruppe anlegen und ihre Gerätewarte beziehungsweise buchungsberechtigten Mitglieder hinzufügen.
-5. Im Menü **AGT-Kalender → Verwaltung** die Benachrichtigungsadresse, Standardkapazität und die Feuerwehren mit **exakter Gruppen-ID** eintragen. Erst nach gültiger Benachrichtigungsadresse sind Buchungen möglich.
+5. Im Menü **AGT-Kalender → Verwaltung** die Benachrichtigungsadresse, Standardkapazität, Anzahl angezeigter Kalenderwochen und die Feuerwehren mit **exakter Gruppen-ID** eintragen. Erst nach gültiger Benachrichtigungsadresse sind Buchungen möglich.
 6. Sicherstellen, dass der Nextcloud-Mailversand konfiguriert ist und alle Buchenden eine gültige E-Mail-Adresse im Nextcloud-Konto haben.
 
 Die Oberfläche verwendet die vorhandene Nextcloud-Anmeldung. Buchungen dürfen Mitglieder der zugeordneten Gruppe oder App-Admins anlegen. Angemeldete Personen ohne Feuerwehrzuordnung sehen nur die Wochenbelegung und können keine Buchungen einsehen oder bearbeiten. Buchungsberechtigte Mitglieder sehen ihre eigenen Buchungen und die allgemeine Wochenbelegung. App-Admins sehen Buchungen, Einstellungen und Statistiken. Buchende dürfen ihre eigenen aktiven Buchungen ändern oder mit Grund stornieren, solange sie buchungsberechtigt sind; App-Admins dürfen alle aktiven Buchungen ändern oder stornieren.
@@ -30,6 +31,7 @@ Eine neue Version per `git pull` im installierten App-Verzeichnis übernehmen od
 
 - Die Anzahl der Geräte wird in **jeder berührten ISO-Kalenderwoche** reserviert. Die Rückgabezeit ist exklusiv: Eine Rückgabe am Montag um 00:00 belegt die neue Woche nicht.
 - Standardmäßig stehen 20 Geräte pro neuer KW zur Verfügung. Der Standard kann angepasst werden; bereits angelegte Wochen behalten ihren Wert und können einzeln bearbeitet werden.
+- Der Kalender zeigt standardmäßig 26 Wochen ab der aktuellen ISO-KW. In der Verwaltung sind 1 bis 104 Wochen einstellbar. Nach Ablauf einer Woche beginnt die Anzeige bei der neuen aktuellen KW und umfasst wieder genau die eingestellte Anzahl. Geöffnete Ansichten aktualisieren sich beim Wochenwechsel innerhalb einer Minute oder beim erneuten Wechsel zum Browser-Tab.
 - Die App setzt die Rückgabe im Formular auf drei Stunden nach Abholung. Dieser Wert kann geändert werden. Buchungen sind höchstens 28 Tage lang.
 - Gesperrte Wochen lassen keine neuen Buchungen zu. Bereits bestehende Buchungen bleiben erhalten.
 - Die Speicherung prüft und erhöht das Wochenkontingent innerhalb einer Datenbanktransaktion mit bedingtem Update. Bei einem Fehler werden sämtliche Wochenänderungen zurückgerollt.

@@ -72,6 +72,8 @@ class BookingService {
 
     private function capacity(): int { return (int)$this->setting('default_capacity', '20'); }
 
+    private function visibleWeeks(): int { return (int)$this->setting('visible_weeks', '26'); }
+
     private function selectWeek(string $key): ?array {
         $q = $this->db->getQueryBuilder();
         $row = $q->select('*')->from('agt_weeks')->where($q->expr()->eq('week_key', $q->createNamedParameter($key)))->executeQuery()->fetchAssociative();
@@ -126,7 +128,7 @@ class BookingService {
         $now = new DateTimeImmutable('now', $this->zone);
         $weeks = [];
         $monday = $now->modify('monday this week')->setTime(0, 0);
-        for ($i = 0; $i < 26; $i++) {
+        for ($i = 0; $i < $this->visibleWeeks(); $i++) {
             $date = $monday->add(new DateInterval('P' . $i . 'W'));
             $key = $date->format('o-\WW');
             $row = $this->selectWeek($key);
@@ -143,7 +145,7 @@ class BookingService {
         return [
             'admin' => $admin, 'canBook' => $canBook, 'departments' => $allowedDepartments, 'weeks' => $weeks,
             'bookings' => array_map([$this, 'bookingOutput'], $rows),
-            'settings' => $admin ? ['defaultCapacity' => $this->capacity(), 'notificationEmail' => $this->setting('notification_email'), 'adminGroup' => $this->setting('admin_group', 'agt-admins')] : null,
+            'settings' => $admin ? ['defaultCapacity' => $this->capacity(), 'visibleWeeks' => $this->visibleWeeks(), 'notificationEmail' => $this->setting('notification_email'), 'adminGroup' => $this->setting('admin_group', 'agt-admins')] : null,
         ];
     }
 
@@ -361,12 +363,14 @@ class BookingService {
     public function settings(array $input): void {
         $this->requireAdmin();
         $capacity = filter_var($input['defaultCapacity'] ?? null, FILTER_VALIDATE_INT);
+        $visibleWeeks = filter_var($input['visibleWeeks'] ?? null, FILTER_VALIDATE_INT);
         $email = trim((string)($input['notificationEmail'] ?? ''));
         $group = trim((string)($input['adminGroup'] ?? ''));
-        if ($capacity === false || $capacity < 1 || $capacity > 10000 || !filter_var($email, FILTER_VALIDATE_EMAIL) || $group === '' || $this->groups->get($group) === null) {
-            throw new InvalidArgumentException('Kapazität, E-Mail-Adresse oder vorhandene Admin-Gruppe ungültig.');
+        if ($capacity === false || $capacity < 1 || $capacity > 10000 || $visibleWeeks === false || $visibleWeeks < 1 || $visibleWeeks > 104 || !filter_var($email, FILTER_VALIDATE_EMAIL) || $group === '' || $this->groups->get($group) === null) {
+            throw new InvalidArgumentException('Kapazität, Anzahl angezeigter Wochen (1 bis 104), E-Mail-Adresse oder vorhandene Admin-Gruppe ungültig.');
         }
         $this->config->setAppValue(self::APP, 'default_capacity', (string)$capacity);
+        $this->config->setAppValue(self::APP, 'visible_weeks', (string)$visibleWeeks);
         $this->config->setAppValue(self::APP, 'notification_email', $email);
         $this->config->setAppValue(self::APP, 'admin_group', $group);
     }
