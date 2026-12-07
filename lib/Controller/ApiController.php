@@ -31,6 +31,8 @@ class ApiController extends Controller {
     #[NoAdminRequired]
     public function overview(): DataResponse { return $this->run(fn() => $this->service->overview()); }
     #[NoAdminRequired]
+    public function groups(): DataResponse { return $this->run(fn() => $this->service->searchGroups((string)$this->request->getParam('query', ''))); }
+    #[NoAdminRequired]
     public function book(): DataResponse { return $this->run(fn() => $this->service->book($this->request->getParams())); }
     #[NoAdminRequired]
     public function changeQuantity(int $id): DataResponse { return $this->run(fn() => $this->service->changeQuantity($id, (string)$this->request->getParam('quantity', ''))); }

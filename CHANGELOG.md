@@ -2,6 +2,11 @@
 
 Alle Versionsnummern beziehen sich auf `appinfo/info.xml`.
 
+## 1.0.16 – 2026-12-07
+
+- Bestehende Nextcloud-Gruppen bei der Feuerwehrzuordnung per Suche und Auswahlfeld auswählen; Name und Gruppen-ID werden angezeigt.
+- Gruppensuche nur für App-Admins zugänglich und auf 50 Treffer pro Abfrage begrenzt.
+
 ## 1.0.15 – 2026-12-06
 
 - Anzahl der angezeigten Kalenderwochen in der Verwaltung einstellbar (1 bis 104, Standard 26).

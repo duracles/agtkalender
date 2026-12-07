@@ -54,6 +54,17 @@ class BookingService {
         return array_map(static fn($r) => ['id' => (int)$r['id'], 'name' => $r['name'], 'groupId' => $r['group_id']], $rows);
     }
 
+    public function searchGroups(string $query): array {
+        $this->requireAdmin();
+        $query = trim($query);
+        if (mb_strlen($query) > 100) { throw new InvalidArgumentException('Suchbegriff ist zu lang.'); }
+        $groups = $this->groups->search($query, 50, 0);
+        return array_map(static fn($group) => [
+            'id' => $group->getGID(),
+            'name' => $group->getDisplayName(),
+        ], $groups);
+    }
+
     private function allowedDepartments(): array {
         if ($this->isAdmin()) { return $this->departments(); }
         $uid = $this->user()->getUID();

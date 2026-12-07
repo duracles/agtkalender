@@ -7,6 +7,7 @@ Native App für **Nextcloud 35** zur Buchung von Atemschutzgeräten pro Kalender
 - Wochenkapazitäten und gesperrte Kalenderwochen administrativ verwalten.
 - Anzahl der angezeigten Kalenderwochen einstellen; der Kalender ergänzt nach jeder abgelaufenen Woche automatisch die nächste.
 - Buchungen für zugeordnete Feuerwehren über Nextcloud-Gruppen steuern.
+- Bestehende Nextcloud-Gruppen in der Verwaltung nach Name oder ID suchen und auswählen.
 - Gerätezahl in jeder von Abholung und Rückgabe berührten KW reservieren.
 - Buchungen ändern oder mit Pflichtgrund stornieren; E-Mail an die buchende Person und die konfigurierte Adresse.
 - Kalender als Leseansicht für angemeldete Nutzer ohne Feuerwehrzuordnung.
@@ -18,7 +19,7 @@ Native App für **Nextcloud 35** zur Buchung von Atemschutzgeräten pro Kalender
 2. Als Webserver-Benutzer im Nextcloud-Verzeichnis `php occ app:enable agtkalender` ausführen. Die Datenbanktabellen entstehen durch die App-Migration.
 3. In Nextcloud eine Gruppe `agt-admins` anlegen und die zuständigen Personen hinzufügen. Nur Mitglieder dieser Gruppe können die App-Verwaltung und Statistik aufrufen. Ein Nextcloud-Administrator muss dieser Gruppe ebenfalls beitreten, wenn er die App verwalten soll.
 4. Für jede Feuerwehr eine Nextcloud-Gruppe anlegen und ihre Gerätewarte beziehungsweise buchungsberechtigten Mitglieder hinzufügen.
-5. Im Menü **AGT-Kalender → Verwaltung** die Benachrichtigungsadresse, Standardkapazität, Anzahl angezeigter Kalenderwochen und die Feuerwehren mit **exakter Gruppen-ID** eintragen. Erst nach gültiger Benachrichtigungsadresse sind Buchungen möglich.
+5. Im Menü **AGT-Kalender → Verwaltung** die Benachrichtigungsadresse und Standardkapazität eintragen, die Anzahl angezeigter Kalenderwochen wählen und für jede Feuerwehr eine bestehende Nextcloud-Gruppe über die Suche auswählen. Erst nach gültiger Benachrichtigungsadresse sind Buchungen möglich.
 6. Sicherstellen, dass der Nextcloud-Mailversand konfiguriert ist und alle Buchenden eine gültige E-Mail-Adresse im Nextcloud-Konto haben.
 
 Die Oberfläche verwendet die vorhandene Nextcloud-Anmeldung. Buchungen dürfen Mitglieder der zugeordneten Gruppe oder App-Admins anlegen. Angemeldete Personen ohne Feuerwehrzuordnung sehen nur die Wochenbelegung und können keine Buchungen einsehen oder bearbeiten. Buchungsberechtigte Mitglieder sehen ihre eigenen Buchungen und die allgemeine Wochenbelegung. App-Admins sehen Buchungen, Einstellungen und Statistiken. Buchende dürfen ihre eigenen aktiven Buchungen ändern oder mit Grund stornieren, solange sie buchungsberechtigt sind; App-Admins dürfen alle aktiven Buchungen ändern oder stornieren.
