@@ -5,6 +5,7 @@
     const url = path => OC.generateUrl('/apps/agtkalender' + path);
     const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
     let state = null, stats = null, tab = 'calendar', selectedWeek = null, weekOrder = 'asc', busy = false, notice = null;
+    let groupOptions = [], groupSearch = '', groupStatus = 'loading', groupSearchTimer = null, groupRequest = 0;
 
     async function api(path, method = 'GET', data) {
         const options = {method, credentials: 'same-origin', headers: {requesttoken: OC.requestToken, Accept: 'application/json'}};
@@ -21,6 +22,32 @@
         if (!state.canBook) { tab = 'calendar'; selectedWeek = null; }
         if (state.admin && tab === 'stats') { stats = await api('/api/statistics'); }
         render();
+        if (state.admin && tab === 'admin') { loadGroups(groupSearch); }
+    }
+
+    function groupSelectOptions() {
+        const prompt = groupStatus === 'loading' ? 'Gruppen werden geladen…' : groupStatus === 'error' ? 'Gruppen konnten nicht geladen werden' : groupOptions.length ? 'Bitte Gruppe auswählen' : 'Keine Gruppe gefunden';
+        return `<option value="">${prompt}</option>${groupOptions.map(group => `<option value="${esc(group.id)}">${esc(group.name)} (${esc(group.id)})</option>`).join('')}`;
+    }
+
+    async function loadGroups(query) {
+        const request = ++groupRequest;
+        groupStatus = 'loading';
+        const select = root.querySelector('#agt-department select[name="groupId"]');
+        if (select) { select.innerHTML = groupSelectOptions(); }
+        try {
+            const groups = await api('/api/groups?query=' + encodeURIComponent(query));
+            if (request !== groupRequest || tab !== 'admin') { return; }
+            groupOptions = groups;
+            groupStatus = 'ready';
+            const current = root.querySelector('#agt-department select[name="groupId"]');
+            if (current) { current.innerHTML = groupSelectOptions(); }
+        } catch (err) {
+            if (request !== groupRequest || tab !== 'admin') { return; }
+            groupOptions = [];
+            groupStatus = 'error';
+            setNotice('Nextcloud-Gruppen konnten nicht geladen werden: ' + err.message, true);
+        }
     }
 
     function refreshAtWeekChange() {
@@ -139,7 +166,9 @@
           <p class="agt-muted">Die Anzeige beginnt immer mit der aktuellen KW und erweitert sich nach jeder abgelaufenen Woche automatisch. Die Standardkapazität gilt für neue Wochen; bereits angelegte Wochen bearbeitest du einzeln.</p><button class="agt-btn agt-btn-primary">Speichern</button></form>
           <form id="agt-department" class="agt-card"><h2>Feuerwehr zuordnen</h2>
           <label class="agt-field">Name der Feuerwehr<input name="name" maxlength="150" required></label>
-          <label class="agt-field">Bestehende Nextcloud-Gruppen-ID<input name="groupId" maxlength="64" required></label>
+          <label class="agt-field">Nextcloud-Gruppe suchen<input name="groupSearch" type="search" maxlength="100" placeholder="Name oder Gruppen-ID" value="${esc(groupSearch)}" autocomplete="off"></label>
+          <label class="agt-field">Nextcloud-Gruppe auswählen<select name="groupId" required>${groupSelectOptions()}</select></label>
+          <p class="agt-muted">Angezeigt werden bis zu 50 Gruppen. Bei Bedarf nach Name oder ID suchen.</p>
           <button class="agt-btn agt-btn-primary">Feuerwehr hinzufügen</button><hr><h3>Zuordnungen</h3>
           ${state.departments.map(d => `<p>${esc(d.name)} <span class="agt-muted">(${esc(d.groupId)})</span> <button type="button" class="agt-btn" data-action="deleteDepartment" data-id="${d.id}">Entfernen</button></p>`).join('') || '<p>Noch keine Feuerwehr angelegt.</p>'}</form>
           <form id="agt-week" class="agt-card"><h2>Weitere Kalenderwoche einstellen</h2>
@@ -197,7 +226,7 @@
 
     root.addEventListener('click', async e => {
         const tabButton = e.target.closest('[data-tab]');
-        if (tabButton) { tab = tabButton.dataset.tab; if (tab === 'book') { selectedWeek = null; } notice = null; if (tab === 'stats') { try { stats = await api('/api/statistics'); } catch (err) { setNotice(err.message, true); } } render(); return; }
+        if (tabButton) { tab = tabButton.dataset.tab; if (tab === 'book') { selectedWeek = null; } notice = null; if (tab === 'stats') { try { stats = await api('/api/statistics'); } catch (err) { setNotice(err.message, true); } } render(); if (tab === 'admin') { loadGroups(groupSearch); } return; }
         const weekButton = e.target.closest('[data-week]');
         if (weekButton && !weekButton.disabled && !busy) {
             const week = state.weeks.find(w => w.key === weekButton.dataset.week);
@@ -216,6 +245,18 @@
             if (action === 'deleteDepartment') { await api(`/api/departments/${id}`, 'DELETE'); setNotice('Feuerwehrzuordnung entfernt.'); }
             await load();
         } catch (err) { setNotice(err.message, true); } finally { busy = false; }
+    });
+
+    root.addEventListener('input', e => {
+        if (e.target.name !== 'groupSearch' || !state?.admin) { return; }
+        groupSearch = e.target.value;
+        ++groupRequest; // Ignore results from the previous search while the user is still typing.
+        groupOptions = [];
+        groupStatus = 'loading';
+        const select = e.target.form.elements.groupId;
+        select.innerHTML = groupSelectOptions();
+        window.clearTimeout(groupSearchTimer);
+        groupSearchTimer = window.setTimeout(() => loadGroups(groupSearch.trim()), 250);
     });
 
     root.addEventListener('change', e => {

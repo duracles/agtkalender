@@ -4,6 +4,7 @@ declare(strict_types=1);
 return ['routes' => [
     ['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
     ['name' => 'api#overview', 'url' => '/api/overview', 'verb' => 'GET'],
+    ['name' => 'api#groups', 'url' => '/api/groups', 'verb' => 'GET'],
     ['name' => 'api#book', 'url' => '/api/book', 'verb' => 'POST'],
     ['name' => 'api#changeQuantity', 'url' => '/api/bookings/{id}/quantity', 'verb' => 'POST'],
     ['name' => 'api#cancel', 'url' => '/api/bookings/{id}/cancel', 'verb' => 'POST'],
